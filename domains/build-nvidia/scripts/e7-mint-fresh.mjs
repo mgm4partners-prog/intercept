@@ -229,15 +229,20 @@ async function main() {
 
 	// Step 4: Compute proof for the fresh spec by passing the JWT to hsw.
 	console.log('\n=== Step 4: compute proof for fresh spec ===');
+	// Load real captured opts (vm_data) from prior /debug/hsw-tap dump.
+	const capturedOpts = JSON.parse(readFileSync('/tmp/hsw-proof-opts.json', 'utf8'));
 	const tProof = Date.now();
 	const proofOpts = {
 		href: 'https://build.nvidia.com/openai/gpt-oss-20b',
 		ardata: null,
-		vm_data: null,
-		uj_data: null,
+		vm_data: capturedOpts.vm_data, // ← was null; now real fingerprint state
+		uj_data: capturedOpts.uj_data, // typically null
+		errors: capturedOpts.errors || [],
 	};
 	const proof = await awaitOrTimeout(sandbox.hsw(firstSpec.req, proofOpts), 30_000, 'proof');
-	console.log(`proof (${Date.now() - tProof}ms): len=${proof?.length || 0}`);
+	console.log(
+		`proof (${Date.now() - tProof}ms): len=${proof?.length || 0}, vm_data ${proofOpts.vm_data ? 'PRESENT' : 'null'}`,
+	);
 
 	// Step 5: build payload with proof embedded, encrypt, POST
 	console.log('\n=== Step 5: encrypted second call (with proof) ===');
